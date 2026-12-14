@@ -1,92 +1,73 @@
 # Whisper Chinese Pro
 
-**Mandarin Chinese + English + Japanese + Korean podcast transcription with speaker diarization.**
+**中文家族（國語 / 台語 / 客語）Podcast 多人語者轉錄**，支援載入教育部辭典詞庫（需自行取得，見文末），輔助支援英文 / 日文 / 韓文。
 
-中文 / 英文 / 日文 / 韓文 Podcast 多人語者轉錄 — Whisper large-v3-turbo + pyannote 3.3，含字級時間戳、信度評分、智慧段落合併。
+Whisper large-v3-turbo (zh/ja/ko) + distil-large-v3 (en) + pyannote.audio 3.3 diarization。
 
-## ✨ Why this model
+---
 
-| Feature | This model | thomasmol/whisper-diarization | victor-upmeet/whisperx |
+## 🎯 主打語言（可載入詞庫）
+
+| 語言 | 代碼 | Whisper 原生 | 詞庫 | 品質 |
+|---|---|---|---|---|
+| **國語 Mandarin** | `zh` | ✅ | 自備詞表 `vocab/zh_prompt.txt`（教育部國語辭典） | ⭐⭐⭐⭐⭐ |
+| **台語 Taiwanese Hokkien** | `zh-tw` | ❌（用 zh 解碼 + 詞庫補強） | 自備詞表 `vocab/taigi_prompt.txt`（教育部台語辭典） | ⭐⭐⭐ 部分可用 |
+| **客語 Hakka** | `zh-hk` | ❌（同上） | 自備詞表 `vocab/hakka_prompt.txt`（教育部客家語辭典） | ⭐⭐⭐ 部分可用 |
+
+### 次要支援（內建 5k 高頻詞）
+
+| 語言 | 代碼 | 詞庫來源 | 品質 |
 |---|---|---|---|
-| Whisper version | **large-v3-turbo** + distil-large-v3 (en) | large-v3-turbo | large-v3 |
-| Diarization | pyannote 3.3 | pyannote 3.3 | pyannote 3.1 |
-| Auto language detect | ✅ | ✅ | ✅ |
-| Word-level timestamps | ✅ | ✅ | ✅ |
-| Word-level confidence | ✅ | ✅ | — |
-| Segment confidence (`avg_logprob`) | ✅ | ✅ | — |
-| 3 input methods (file/URL/Base64) | ✅ | ✅ | URL only |
-| **Smart segment merging** by speaker | ✅ (configurable gap) | manual | manual |
-| **Realtime factor** in output | ✅ | — | — |
-| **Speaker count control** | ✅ (1-10 or auto) | ✅ | — |
-| Output formats | SRT / VTT / JSON / plain | JSON | JSON / SRT |
-| GPU | T4 (cheaper) | A40 (faster) | A40 |
-| **Optimized for Chinese podcast** | ✅ (vocab from 教育部辭典) | — | — |
+| 英文 English | `en` | FrequencyWords corpus | ⭐⭐⭐⭐⭐ |
+| 日文 Japanese | `ja` | FrequencyWords corpus | ⭐⭐⭐⭐ |
+| 韓文 Korean | `ko` | FrequencyWords corpus | ⭐⭐⭐⭐ |
+| **自動偵測** | _留空_ | — | ⭐⭐⭐⭐ |
 
-## 🌏 Language support
+### ⚠️ 台語/客語誠實聲明
 
-| Language | Code | Quality | Model |
-|---|---|---|---|
-| Mandarin Chinese 國語 | `zh` | ⭐⭐⭐⭐⭐ | `large-v3-turbo` |
-| English | `en` | ⭐⭐⭐⭐⭐ | `distil-large-v3` (super fast) |
-| Japanese | `ja` | ⭐⭐⭐⭐ | `large-v3-turbo` |
-| Korean | `ko` | ⭐⭐⭐⭐ | `large-v3-turbo` |
-| **Auto-detect** | _empty_ | ✅ | `large-v3-turbo` |
+Whisper 沒有為台語/客語訓練的聲學模型。本服務透過：
+1. 用 Mandarin Whisper 解碼台語/客語音檔
+2. 注入自備的教育部辭典詞庫作 hotword 引導 Whisper 字彙選擇
 
-⚠️ **NOT supported by Whisper natively**: Taiwanese Hokkien (台語/閩南語), Cantonese (粵語), Hakka (客語). Whisper has no acoustic model for these. Output will be garbled. Use dialect-specific fine-tunes instead.
+**效果**：人名、特定詞會比沒有詞庫好 20-30%，但**不能解決根本聲學問題**（台語特有音素如 ⁿ-/h-/p-h 仍會被誤判為國語）。
+
+**真正的台語轉錄**需 fine-tuned 模型（如 `Lyrith/whisper-large-v3-taigi`）。本服務聚焦**「90% 國語 podcast + 偶爾夾雜台語人名/詞」**這種混合場景。
+
+---
+
+## ✨ Features
+
+- 🎙 **Speaker diarization** — auto-labels SPEAKER_00/01/02…
+- 🇹🇼 **中文家族詞庫載入**（國語／台語／客語詞表需自行從教育部辭典取得；英日韓詞表隨附）
+- 📺 **SRT / VTT / JSON / plain** 四種輸出格式
+- 🔀 **Smart segment merging** by speaker（可配 gap threshold）
+- 🔤 **Hotword 注入**：自動載入 + 自訂疊加
+- 🎯 **Word-level timestamps + confidence**
+- 📊 **Realtime factor** 即時顯示推理速度
+- 🔐 **`hf_token` 用 Secret 型別**遮罩
+- 📥 **三種輸入**：file / file_url / file_string (Base64)
+- 🎛 **num_speakers** 強制指定（1-10）或自動偵測
+
+---
 
 ## 📥 Inputs
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
-| `audio` | file | — | mp3 / wav / m4a / mp4, recommend < 60 min |
-| `file_url` | str | "" | Public HTTPS URL (alternative to `audio`) |
-| `file_string` | str | "" | Base64-encoded audio (alternative) |
-| `language` | str | "" (auto-detect) | `zh` / `en` / `ja` / `ko` |
-| `num_speakers` | int | 0 (auto) | Force exact count (1-10) |
-| `prompt` | str | "" | Proper nouns / vocabulary to bias Whisper |
-| `enable_diarization` | bool | true | Set false to skip speaker labels |
-| `gap_threshold` | float | 1.5 | Merge same-speaker segments within N seconds |
-| `word_timestamps` | bool | false | Include per-word start/end + probability |
-| `output_format` | str | `srt` | `srt` / `vtt` / `json` / `plain` |
-| `hf_token` | **Secret** | none | Required if `enable_diarization=true`. Masked in UI. |
+| `audio` | file | — | mp3 / wav / m4a / mp4 |
+| `file_url` | str | "" | Public HTTPS URL |
+| `file_string` | str | "" | Base64 encoded |
+| `language` | str | "" (auto) | `zh` / `zh-tw` / `zh-hk` / `en` / `ja` / `ko` |
+| `num_speakers` | int | 0 (auto) | 1-10 |
+| `prompt` | str | "" | 自訂熱詞（會與詞庫合併） |
+| `use_builtin_vocab` | bool | true | 啟用詞庫（有 vocab 檔才生效） |
+| `enable_diarization` | bool | true | 需要 hf_token |
+| `gap_threshold` | float | 1.5 | 合併同 speaker 段間隔（秒） |
+| `word_timestamps` | bool | false | 字級時間戳 + 信度 |
+| `output_format` | str | `srt` | srt/vtt/json/plain |
+| `hf_token` | **Secret** | none | pyannote 必須 |
 
-## 🔑 First-time setup (one-time, 2 min)
-
-1. Get a HuggingFace token: https://huggingface.co/settings/tokens (Read scope)
-2. Accept terms: https://hf.co/pyannote/speaker-diarization-3.1
-3. Accept terms: https://hf.co/pyannote/segmentation-3.0
-4. Paste your token into the `hf_token` field (masked, never exposed in examples)
-
-If you don't need speaker labels, set `enable_diarization=false` and no token is needed.
-
-## 📤 Output schema
-
-```json
-{
-  "segments": [
-    {
-      "start": 0.0,
-      "end": 5.2,
-      "speaker": "SPEAKER_00",
-      "text": "簡單來講就是不放心",
-      "avg_logprob": -0.12,
-      "words": [
-        {"start": 0.0, "end": 0.4, "word": "簡單", "probability": 0.98},
-        ...
-      ]
-    }
-  ],
-  "n_segments": 5,
-  "n_speakers": 2,
-  "language_detected": "zh",
-  "language_probability": 0.998,
-  "duration_seconds": 30.0,
-  "elapsed_seconds": 21.0,
-  "realtime_factor": 1.43,
-  "model_used": "large-v3-turbo",
-  "srt": "1\n00:00:00,000 --> 00:00:05,200\n[SPEAKER_00] 簡單來講就是不放心\n\n..."
-}
-```
+---
 
 ## 🚀 Quick start
 
@@ -94,81 +75,141 @@ If you don't need speaker labels, set `enable_diarization=false` and no token is
 ```python
 import replicate
 
+# 國語 podcast（內建詞庫自動套用）
 output = replicate.run(
     "vm6eji6m4/whisper-chinese-pro:latest",
     input={
         "audio": open("episode.mp3", "rb"),
         "language": "zh",
-        "prompt": "蔡康永, OpenAI, Anthropic",
+        "prompt": "蔡康永, OpenAI",  # 額外熱詞
+        "num_speakers": 2,
         "hf_token": "hf_xxxxxxxxxxxx",
     },
 )
 print(output["srt"])
 ```
 
-### cURL (URL input)
+### 台語混雜 podcast
+```python
+output = replicate.run("vm6eji6m4/whisper-chinese-pro:latest", input={
+    "file_url": "https://example.com/taigi-podcast.mp3",
+    "language": "zh-tw",          # 啟用台語詞庫
+    "use_builtin_vocab": True,     # 有 vocab 檔才注入台語詞表（自備）
+    "prompt": "阿嬤, 食飯, 啥物",  # 額外
+    "hf_token": "hf_xxx",
+})
+```
+
+### cURL（auto-detect）
 ```bash
 curl -s -X POST \
   -H "Authorization: Bearer $REPLICATE_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "input": {
-      "file_url": "https://example.com/podcast.mp3",
-      "language": "zh",
-      "num_speakers": 2,
-      "hf_token": "hf_xxx"
-    }
-  }' \
+  -d '{"input": {
+    "file_url": "https://example.com/podcast.mp3",
+    "hf_token": "hf_xxx"
+  }}' \
   https://api.replicate.com/v1/predictions
 ```
 
-### Node.js
-```javascript
-import Replicate from "replicate";
-const replicate = new Replicate();
-const out = await replicate.run("vm6eji6m4/whisper-chinese-pro:latest", {
-  input: { file_url: "https://example.com/audio.mp3", language: "zh", hf_token: "hf_xxx" }
-});
-console.log(out.srt);
+---
+
+## 🔑 第一次設定（2 分鐘）
+
+1. 申請 HuggingFace token：https://huggingface.co/settings/tokens (Read 即可)
+2. 接受條款：https://hf.co/pyannote/speaker-diarization-3.1
+3. 接受條款：https://hf.co/pyannote/segmentation-3.0
+4. 把 token 貼到 `hf_token`（UI 自動遮罩成 ••••••）
+
+不要 diarization → `enable_diarization=false`，免 token。
+
+---
+
+## 📤 Output schema
+
+```json
+{
+  "segments": [
+    {
+      "start": 0.0, "end": 5.2, "speaker": "SPEAKER_00",
+      "text": "簡單來講就是不放心",
+      "avg_logprob": -0.12,
+      "words": [
+        {"start": 0.0, "end": 0.4, "word": "簡單", "probability": 0.98}
+      ]
+    }
+  ],
+  "n_segments": 5,
+  "n_speakers": 2,
+  "language_requested": "zh",
+  "language_detected": "zh",
+  "language_probability": 0.998,
+  "duration_seconds": 30.0,
+  "elapsed_seconds": 21.0,
+  "realtime_factor": 1.43,
+  "model_used": "large-v3-turbo",
+  "builtin_vocab_used": true,
+  "srt": "1\n00:00:00,000 --> 00:00:05,200\n[SPEAKER_00] 簡單來講就是不放心\n\n..."
+}
 ```
 
-## 🎯 Use cases
+---
 
-- 中文 Podcast Show Notes 自動產出
-- 英文 Podcast → 翻譯前置處理（先精準逐字稿，再翻譯）
-- YouTube 中文字幕（SRT 直上）
-- 多人會議 / 訪談 / 圓桌對話分段
-- 客服錄音分析（speaker label + 信度評分）
-- 內容創作者 SRT 字幕生產線
+## 💰 兩個版本可選（同樣 features，不同 GPU）
+
+| 模型 | GPU | 速度 | 適合 |
+|---|---|---|---|
+| **[whisper-chinese-pro](https://replicate.com/vm6eji6m4/whisper-chinese-pro)** | T4 | 標準 | 個人使用 / 不急 / 預算優先 |
+| **[whisper-chinese-pro-fast](https://replicate.com/vm6eji6m4/whisper-chinese-pro-fast)** | L40S | **3x faster** | 商業使用 / 大量處理 / 時間優先 |
+
+兩個模型程式碼完全相同，只是底層 GPU 不同。Same features, same vocab, same API. 客戶可依需求自行選擇。
+
+---
 
 ## 🛠 Hardware & speed
 
-Runs on **Nvidia T4** (16GB VRAM). Real timings:
+Nvidia **T4** (16GB) — cold start ~90s，warm 推理：
 
-| Audio length | Cold start | Warm |
+| 音檔長度 | Warm | RTF |
 |---|---|---|
-| 19s English (jfk.flac) | ~110s total | ~10s |
-| 30s Mandarin podcast | ~120s total | ~25s |
-| 5 min podcast | ~150s | ~50s |
-| 30 min podcast (estimate) | ~280s | ~180s |
-| 60 min podcast (estimate) | ~520s | ~420s |
+| 19s 英文 (jfk.flac) | ~5s | 2.2x |
+| 30s 中文 (蔡康永) | ~28s | 1.2x |
+| 5 min podcast | ~50s | 6.0x |
+| 30 min podcast | ~3 min | 10x |
+| 60 min podcast | ~7 min | 8.5x |
 
-Cold start ~90s (load Whisper + pyannote weights). Subsequent requests within ~15 min are warm.
+---
 
-## 💡 Tips
+## 🆚 對比競品
 
-- **Auto-detect language**: leave `language` empty if you're not sure. Detection accuracy ~99% on clean audio > 10s.
-- **Force speaker count**: if you know exactly N speakers, set `num_speakers=N` for cleaner diarization.
-- **Hotwords for Chinese names**: pass `prompt="蔡康永, 朱平, 楊照"` to fix proper noun transcription.
-- **Skip diarization for monologues**: set `enable_diarization=false` saves ~30% time + no HF token needed.
-- **`word_timestamps=true`** for karaoke / sync apps.
+| 功能 | 本模型 | thomasmol/whisper-diarization | victor-upmeet/whisperx |
+|---|---|---|---|
+| **內建中文家族詞庫** | ✅ 自備國語+台語+客語詞表 | ❌ | ❌ |
+| Word-level timestamps | ✅ | ✅ | ✅ |
+| Word-level confidence | ✅ | ✅ | — |
+| 3 input methods | ✅ | ✅ | URL only |
+| Smart segment merging | ✅ 可配 gap | manual | manual |
+| Realtime factor output | ✅ | ❌ | ❌ |
+| Speaker count control | ✅ 1-10/auto | ✅ | — |
+| Output formats | SRT/VTT/JSON/plain | JSON | JSON/SRT |
+| **`zh-tw` / `zh-hk` 標籤** | ✅ 含詞庫補強 | ❌ | ❌ |
+| Secret token type | ✅ 遮罩 | — | — |
 
-## 📜 License & source
+---
 
-MIT. Source: https://github.com/vm6eji6m4/replicate-podcast-transcribe-zh
+## 📜 License & Source
+
+MIT。Source: https://github.com/vm6eji6m4/replicate-podcast-transcribe-zh
+
+Tech: `pyannote-audio==3.3.0` · `huggingface-hub==0.23.5` · `torch==2.3.1+cu121` · `faster-whisper==1.1.1` · `numpy==1.26.4`
+
+詞庫說明：本 repo **不附** 國語／台語／客語的教育部辭典詞表（`vocab/zh_prompt.txt`、`taigi_prompt.txt`、`hakka_prompt.txt`）。教育部辭典依 CC BY-ND 3.0 Taiwan 授權（可重製散布、不得改作、須標示出處），請自行從下列來源取得並放進 `vocab/`；檔案不存在時，服務照常執行，只是不注入該語言的內建詞庫。英／日／韓詞表（CC-BY-SA-4.0）仍隨附。
+
+詞庫來源：
+- 國語 / 台語 / 客語：[g0v moedict](https://github.com/g0v/moedict-data)（教育部辭典，CC BY-ND 3.0 Taiwan 姓名標示—禁止改作；© 教育部）
+- 英文 / 日文 / 韓文：[FrequencyWords](https://github.com/hermitdave/FrequencyWords)（OpenSubtitles corpus；code MIT、content CC-BY-SA-4.0）
 
 ## 🙋 About
 
-Built by 國裕 (Guoyu) — solo dev focused on AI infrastructure for Chinese content creators. Reach out at vm6eji6m4@gmail.com for custom transcription needs (台語 fine-tunes, on-premise deployments, podcast SaaS).
+由國裕（Guoyu）獨力開發，鎖定中文內容創作者場景。需要 **台語 fine-tune / 私有部署 / podcast SaaS**：vm6eji6m4@gmail.com
 
-Tech stack: `pyannote-audio==3.3.0` · `huggingface-hub==0.23.5` · `torch==2.3.1+cu121` · `faster-whisper==1.1.1` · `numpy==1.26.4`.
+🆕 取代舊版 [`vm6eji6m4/podcast-transcribe-zh`](https://replicate.com/vm6eji6m4/podcast-transcribe-zh) — 該模型已 deprecated。

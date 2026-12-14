@@ -5,3 +5,8 @@ __pycache__/
 *.wav
 *.mp3
 *.m4a
+
+# MOE dictionary word lists (CC BY-ND 3.0 TW): user supplies, not redistributed
+vocab/zh_prompt.txt
+vocab/taigi_prompt.txt
+vocab/hakka_prompt.txt
