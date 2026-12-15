@@ -1,9 +1,14 @@
 name: Push to Replicate
 
+# 12-15 修正（萬神殿提案，未套用）：
+# - replicate/setup-cog 已不存在（GitHub API 404），改直接裝官方 release 的 cog 執行檔並 cog login。
+# - 觸發改成只有手動（workflow_dispatch）。原本每次 push main 都會建置並推上 Replicate；
+#   公開版已不含 vocab/zh|taigi|hakka_prompt.txt，自動推會把「沒有詞表」的模型推上線。要推請人手動按。
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+
+env:
+  COG_VERSION: v0.23.1   # 2026-12-15 的 latest；未在 CI 實跑過，第一次手動跑要看結果
 
 jobs:
   push_to_replicate:
@@ -18,10 +23,16 @@ jobs:
           sudo rm -rf /usr/local/lib/android
           df -h
 
-      - name: Setup Cog
-        uses: replicate/setup-cog@v2
-        with:
-          token: ${{ secrets.REPLICATE_API_TOKEN }}
+      - name: Install Cog (official release binary)
+        run: |
+          sudo curl -fsSL -o /usr/local/bin/cog "https://github.com/replicate/cog/releases/download/${COG_VERSION}/cog_$(uname -s)_$(uname -m)"
+          sudo chmod +x /usr/local/bin/cog
+          cog --version
+
+      - name: Login to Replicate registry
+        env:
+          REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
+        run: echo "$REPLICATE_API_TOKEN" | cog login --token-stdin
 
       - name: Push model
         run: cog push r8.im/vm6eji6m4/podcast-transcribe-zh
